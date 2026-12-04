@@ -15,9 +15,9 @@ export async function initSpotify(slot,providedConfig,{platformButtons=false}={}
  open.textContent=platformButtons?'Spotify':t('spotify.open');
  if(platformButtons){
   release.remove();open.className='music-platform-button';delete open.dataset.i18n;
-  const youtube=document.createElement(config.youtube?'a':'button');youtube.className='music-platform-button';youtube.textContent='YouTube (Tema)';
-  if(config.youtube){youtube.href=config.youtube;youtube.target='_blank';youtube.rel='noopener noreferrer';}else{youtube.type='button';youtube.disabled=true;youtube.title=t('gate.link-pending');}
-  slot.append(open,youtube);
+  slot.append(open);
+  // YouTube appears only once its link is configured, never as a disabled button.
+  if(config.youtube){const youtube=document.createElement('a');youtube.className='music-platform-button';youtube.textContent='YouTube (Tema)';youtube.href=config.youtube;youtube.target='_blank';youtube.rel='noopener noreferrer';slot.append(youtube);}
  }else slot.append(open);
  apply(slot);
 }

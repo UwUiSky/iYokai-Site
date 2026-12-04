@@ -230,6 +230,7 @@
   "gate.explore": "Вивчення",
   "gate.open-link": "Відкрийте офіційний канал",
   "gate.link-pending": "Незабаром з'явиться канал",
+  "gate.contact-soon": "Канал зв'язку ще не активний: він з'явиться тут до запуску.",
   "gate.project-state": "Працювати в прогресі · слідкувати за розвитком на GitHub",
   "gate.story": "У світі iYokai",
   "gate.story-description": "Храм, сцені та історія екосистеми.",

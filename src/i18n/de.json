@@ -230,6 +230,7 @@
   "gate.explore": "Erforschung",
   "gate.open-link": "Offizielle Kanal öffnen",
   "gate.link-pending": "Der Kanal kommt bald.",
+  "gate.contact-soon": "Der Kontaktkanal ist noch nicht aktiv: Er wird hier zum Start verfügbar sein.",
   "gate.project-state": "Arbeit im Fortschritt · Weiterentwicklung auf GitHub",
   "gate.story": "Innerhalb der iYokai Welt",
   "gate.story-description": "Die Tempel, die Szenen und die Geschichte des Ökosystems.",

@@ -14,8 +14,9 @@ export function normalizeLinks(config={}) {
   projects:Array.isArray(config.projects)?config.projects.filter(item=>item&&typeof item.name==='string').map(item=>({name:item.name,url:publicLink(item.url)})):[],
  };
 }
-export async function loadPublicLinks() {
- const r=await fetch('/links.json',{cache:'no-store'});
- if(!r.ok)throw new Error('links');
- return normalizeLinks(await r.json());
+// One request per page view, shared by every caller; a failure is not cached so the next caller retries.
+let pending=null;
+export function loadPublicLinks() {
+ pending ||= fetch('/links.json',{cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('links');return normalizeLinks(await r.json());}).catch(error=>{pending=null;throw error;});
+ return pending;
 }

@@ -64,6 +64,8 @@ const gate=initProtocolGate({prefs,prepare:async(protocol,onProgress,signal)=>{
 }});
 function showProtocols(){setRoute('#protocols');gate.show();}
 const term=initTerminal({onEnter(){term.hide();const requested=protocolFromHash(currentRoute());gate.show({focus:!requested});if(requested)gate.choose(requested.id);document.dispatchEvent(new CustomEvent('realm:entered'));}});
+// 3D ambience (Three.js) loads only after the terminal, when the browser is idle, so it never delays the first screen.
+document.addEventListener('realm:entered',()=>{if(reduced.matches)return;const load=()=>import('./fx/ambient3d.js').then(m=>m.startAmbient3d({prefs})).catch(error=>console.warn('[ambient3d]',error));if('requestIdleCallback' in window)requestIdleCallback(load,{timeout:2000});else setTimeout(load,800);},{once:true});
 addEventListener('popstate',()=>{
  if(mode==='terminal')return;
  const route=currentRoute(),requested=protocolFromHash(route);

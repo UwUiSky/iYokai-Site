@@ -1,5 +1,8 @@
 import { t } from '../i18n/index.js';
-const AUTO_MS = 4000; // cooldown: dopo 4 s il comando parte da solo
+// Il comando parte da solo: 2,5 s alla prima visita, quasi subito per chi è già entrato.
+const SEEN_KEY = 'iyokai:entered';
+const seen = () => { try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; } };
+const AUTO_MS = seen() ? 700 : 2500;
 export function initTerminal({ onEnter }) {
   const $ = (id) => document.getElementById(id);
   const term = $('term'), form = $('cmd'), input = $('in'), err = $('err'), cd = $('cd'), cdt = $('cdt'), cdf = $('cdf');
@@ -13,6 +16,7 @@ export function initTerminal({ onEnter }) {
       return;
     }
     done = true; cancelAnimationFrame(raf);
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* storage non disponibile */ }
     term.classList.add('is-leaving');
     onEnter({ rect: term.querySelector('.term__win').getBoundingClientRect(), auto: fromAuto });
   };
