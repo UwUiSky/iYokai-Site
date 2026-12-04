@@ -6,6 +6,7 @@ import { initGateLayout } from './gate-layout.js';
 import { PROTOCOLS } from '../data/protocols.js';
 import { t, apply, LANGS, lang, setLang } from '../i18n/index.js';
 import { savePrefs } from '../core/prefs.js';
+import { createMaskFire, createScrollFire } from '../fx/gl-fire.js';
 
 export const spiritMarkup = `<span class="spirit" aria-hidden="true"><i class="spirit-halo"></i><span class="spirit-sprite"></span><b></b><b></b><b></b></span>`;
 export function initProtocolGate({ prefs, prepare, onOpen, onShow }) {
@@ -21,14 +22,19 @@ export function initProtocolGate({ prefs, prepare, onOpen, onShow }) {
  const paper=loader.querySelector('.scroll-paper'),edge=loader.querySelector('.burn-edge'),progress=loader.querySelector('[role="progressbar"]'),percent=loader.querySelector('.load-percent'),status=loader.querySelector('.load-status');
  let entrance,flight,progressTween,preparation,token=0,busy=false,selected,focusId;
  const proxy={p:0};let loadedFraction=0,ignited=false;
- function paint(){const n=Math.round(proxy.p*100);percent.textContent=`${n}%`;progress.setAttribute('aria-valuenow',n);paper.style.clipPath=burnClip(proxy.p);edge.style.opacity=ignited&&proxy.p<1?'1':'0';edge.style.top=`${(1-proxy.p)*100}%`;}
+ const maskFire=createMaskFire(mask,'/cinematic/gate-mask.webp'),scrollFire=createScrollFire(loader.querySelector('.burn-scroll'));
+ // Hovering or focusing a protocol lights the mask; choosing one makes it blaze.
+ function heat(on){if(busy)return;if(on)host.dataset.maskFire='hover';else delete host.dataset.maskFire;maskFire.hover(on);}
+ nodes.forEach(n=>{n.addEventListener('pointerenter',()=>heat(true));n.addEventListener('pointerleave',()=>heat(false));n.addEventListener('focus',()=>{if(n.matches(':focus-visible'))heat(true);});n.addEventListener('blur',()=>heat(false));});
+ function paint(){const n=Math.round(proxy.p*100);percent.textContent=`${n}%`;progress.setAttribute('aria-valuenow',n);paper.style.clipPath=burnClip(proxy.p);edge.style.opacity=ignited&&proxy.p<1?'1':'0';edge.style.top=`${(1-proxy.p)*100}%`;scrollFire.update(proxy.p,ignited&&proxy.p<1);}
  function show({focus=true}={}){
   token++;preparation?.abort();busy=false;loader.hidden=true;host.hidden=false;host.inert=false;document.documentElement.dataset.stage='protocols';
+  delete host.dataset.maskFire;maskFire.reset();scrollFire.reset();
   flight?.kill();progressTween?.kill();document.querySelectorAll('.flying-spirit').forEach(n=>n.remove());
   onShow?.();nodes.forEach(n=>n.disabled=false);gsap.set(host,{opacity:1});gsap.set([mask,aura,...nodes],{clearProps:'all'});gsap.set([mask,aura,...nodes],{xPercent:-50,yPercent:-50,x:0,y:0});layout.fit();entrance?.kill();
+  // The entrance is decoration only: the fires stay clickable while they fly into place.
   if(!reduced.matches){
-   nodes.forEach(n=>n.disabled=true);
-   entrance=gsap.timeline({onComplete:()=>nodes.forEach(n=>n.disabled=false)}).fromTo(mask,{opacity:0,y:14,filter:'brightness(.12)'},{opacity:1,y:0,filter:'brightness(1)',duration:1.25,ease:'power2.out'})
+   entrance=gsap.timeline().fromTo(mask,{opacity:0,y:14,filter:'brightness(.12)'},{opacity:1,y:0,filter:'brightness(1)',duration:1.25,ease:'power2.out'})
     .fromTo(aura,{opacity:0},{opacity:1,duration:1.2},.2)
     .fromTo(nodes,{opacity:0,scale:.35,x:(_,el)=>{const r=el.getBoundingClientRect(),m=mask.getBoundingClientRect();return m.left+m.width/2-r.left-r.width/2;},y:(_,el)=>{const r=el.getBoundingClientRect(),m=mask.getBoundingClientRect();return m.top+m.height/2-r.top-r.height/2;}},{opacity:1,scale:1,x:0,y:0,duration:.85,stagger:.16,ease:'power2.out'},.6);
   }
@@ -37,6 +43,7 @@ export function initProtocolGate({ prefs, prepare, onOpen, onShow }) {
  async function choose(id,origin){
   const protocol=PROTOCOLS.find(p=>p.id===id);if(!protocol||busy)return;
   busy=true;preparation?.abort();preparation=new AbortController();const signal=preparation.signal;selected=protocol;focusId=id;const nonce=++token;entrance?.kill();
+  host.dataset.maskFire='burst';maskFire.ignite();
   const source=origin?.querySelector('.spirit')?.getBoundingClientRect();
   loader.hidden=false;host.inert=true;document.documentElement.dataset.stage='protocol-loading';
   loader.querySelector('h2').textContent=t(`protocol.${protocol.key}`);loader.querySelector('.load-retry').hidden=true;
@@ -46,18 +53,21 @@ export function initProtocolGate({ prefs, prepare, onOpen, onShow }) {
   const dest=loader.querySelector('.burn-scroll').getBoundingClientRect();
   gsap.set(flying,{left:source?source.left+source.width/2:innerWidth/2,top:source?source.top+source.height/2:innerHeight/2,xPercent:-50,yPercent:-50});
   loader.querySelector('.load-back').focus({preventScroll:true});
+  // The mask flares for a moment before the loader covers it.
+  const blaze=reduced.matches?0:.42;
   await new Promise(resolve=>{
-   flight=gsap.timeline({onComplete:resolve,onInterrupt:resolve}).to([mask,aura],{opacity:0,scale:.94,duration:reduced.matches?0:.35},0)
+   flight=gsap.timeline({onComplete:resolve,onInterrupt:resolve}).to(mask,{scale:1.06,duration:blaze,ease:'power2.out'},0)
+    .to([mask,aura],{opacity:0,scale:.94,duration:reduced.matches?0:.35},blaze)
     .to(nodes,{opacity:0,duration:reduced.matches?0:.25},0)
-    .to(loader,{opacity:1,duration:reduced.matches?0:.45},0)
+    .to(loader,{opacity:1,duration:reduced.matches?0:.45},blaze)
     .to(flying,{left:dest.left+dest.width/2,top:dest.bottom,scale:.75,duration:reduced.matches?0:.85,ease:'power2.inOut'},0)
-    .to(loader.querySelector('.burn-scroll'),{opacity:1,duration:reduced.matches?0:.25},reduced.matches?0:.6);
+    .to(loader.querySelector('.burn-scroll'),{opacity:1,duration:reduced.matches?0:.25},reduced.matches?0:.75);
   });
-  flying.remove();if(nonce!==token)return;ignited=true;progressTween?.kill();progressTween=gsap.to(proxy,{p:loadedFraction,duration:reduced.matches?0:1.05,onUpdate:paint});
+  flying.remove();if(nonce!==token)return;ignited=true;progressTween?.kill();progressTween=gsap.to(proxy,{p:loadedFraction,duration:reduced.matches?0:.6,onUpdate:paint});
   const result=await ready;if(nonce!==token)return;
   if(result.error){status.textContent=t('gate.error');loader.querySelector('.load-retry').hidden=false;busy=false;return;}
   progressTween?.kill();
-  await new Promise(resolve=>{progressTween=gsap.to(proxy,{p:1,duration:reduced.matches?0:1.05,onUpdate:paint,onComplete:resolve,onInterrupt:resolve});});
+  await new Promise(resolve=>{progressTween=gsap.to(proxy,{p:1,duration:reduced.matches?0:.6,onUpdate:paint,onComplete:resolve,onInterrupt:resolve});});
   if(nonce!==token)return;status.textContent=t('gate.ready');
   await onOpen(protocol,result.value);if(nonce!==token)return;
   host.hidden=true;

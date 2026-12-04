@@ -230,6 +230,7 @@
   "gate.explore": "탐험",
   "gate.open-link": "공식 채널 열기",
   "gate.link-pending": "채널이 곧 올 것이다.",
+  "gate.contact-soon": "연락 채널은 아직 활성화되지 않았습니다. 출시 시 이곳에서 이용할 수 있습니다.",
   "gate.project-state": "진행 중인 작업 · GitHub에 대한 개발을 추적",
   "gate.story": "iYokai 세계의 내부",
   "gate.story-description": "성전, 장면 및 생태계의 이야기.",
